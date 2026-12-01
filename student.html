@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#18334b" name="theme-color"/>
-<title>자소서 실험실 | 학생 전용 글쓰기</title>
+<title>자소서 실험실 | 학생 전용 글쓰기 · 서울 학교 선택</title>
 <meta content="중학생 자기소개서 작성 연습과 교사의 문장별 첨삭, 맞춤 지도 기준, AI 피드백을 지원하는 수업용 웹앱" name="description"/>
 <style>
     :root{
@@ -284,7 +284,382 @@
     .muted-sm{color:#7d8e98;font-size:11px;line-height:1.6}
     @media (max-width:910px){.review-grid,.compare-grid{grid-template-columns:1fr}}
     @media (max-width:760px){.review-studio{padding:19px 15px}.annotation-grid,.settings-grid{grid-template-columns:1fr}.teacher-launch .btn{font-size:11px}}
+
+    /* v6.1: Seoul school picker. Student storage schema and teacher files are unchanged. */
+    [hidden]{display:none!important}
+    .student-left{grid-template-columns:minmax(145px,1fr) minmax(250px,2fr) repeat(3,minmax(75px,.65fr)) minmax(130px,1fr)}
+    select.student-input:focus-visible{outline:3px solid #8cd8cd;outline-offset:3px}
+    .school-picker-tools{width:100%;background:#f2faf7;border:1px solid #d7ebe4;border-radius:11px;padding:12px 14px;min-width:0}
+    .school-picker-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .school-catalog-badge{font-size:11px;font-weight:800;color:var(--teal-dark);background:#e0f3eb;border-radius:7px;padding:5px 8px;white-space:nowrap}
+    .school-selection-text{font-size:13px;font-weight:700;overflow-wrap:anywhere;flex:1;min-width:100px}
+    .school-selection-help{font-size:12px;line-height:1.6;color:#536c66;margin:9px 0 0;overflow-wrap:anywhere}
+    .school-filter-panel{margin-top:11px;padding-top:11px;border-top:1px solid #d7e8e2}
+    .school-filter-label{font-size:12px;font-weight:750;color:#385950;display:block;margin-bottom:6px}
+    .school-filter-label span{font-weight:500;color:#617c73}
+    .school-filter-row{display:flex;align-items:center;gap:8px}
+    .school-filter-row .student-input{width:100%;max-width:430px;min-width:0;font-size:14px}
+    .school-filter-row button{white-space:nowrap;flex-shrink:0}
+    .school-source-details{font-size:11px;color:#647a74;margin-top:9px;line-height:1.7}
+    .school-source-details summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+    .school-source-details p{margin:8px 0 0;max-width:1000px}
+    .school-source-details a{color:var(--teal-dark)}
+    @media(max-width:1100px){.student-left{grid-template-columns:repeat(3,minmax(0,1fr))}.student-id-field.school-field{grid-column:span 2}}
+    @media(max-width:760px){.student-left{grid-template-columns:repeat(2,minmax(0,1fr))}.student-left>.student-id-field:first-child,.student-id-field.school-field{grid-column:span 2}.student-input{font-size:16px}.school-filter-row .student-input{font-size:16px}.school-picker-top{gap:8px}.school-selection-text{flex-basis:55%}}
+
   </style>
+
+<style id="career-compose-preview">
+.compose-preview{border:1px solid #a8ccc3;border-radius:14px;background:#f2faf6;padding:20px;margin:-12px 0 24px;min-width:0}
+.compose-preview h4{margin:0 0 8px;font-size:16px;color:#164d42}
+.compose-preview p{font-size:13px;line-height:1.75;color:#48645b;margin:0 0 12px}
+.compose-preview textarea{display:block;width:100%;min-height:210px;resize:vertical;box-sizing:border-box;padding:15px;border:1px solid #b7d2c9;border-radius:10px;background:#fff;font:inherit;line-height:1.95;color:#213b3a}
+.compose-preview textarea:focus-visible{outline:3px solid #98cdbf;outline-offset:2px}
+.compose-preview .compose-warnings{padding:12px 15px;background:#fff7df;border:1px solid #e9dba3;border-radius:10px;margin:14px 0;color:#68531a;font-size:13px;line-height:1.75}
+.compose-warnings p{color:inherit;margin:0;font-weight:700}.compose-warnings ul{margin:6px 0 0;padding-left:19px}
+.compose-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:14px 0 9px}
+.compose-preview .compose-status{font-size:12px;margin:0;min-height:1.75em}
+.compose-undo-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;font-size:12px;color:#526e66}
+.compose-undo-row .btn{font-size:12px}.compose-preview [disabled]{opacity:.55;cursor:not-allowed}
+.compose-preview [hidden],.compose-undo-row[hidden]{display:none!important}
+@media(max-width:760px){.compose-preview{padding:15px}.compose-preview textarea{min-height:240px}.compose-actions .btn{flex:1;min-width:120px}}
+</style>
+<script id="career-memo-composer">
+/* Memo-to-sentence helper. No requests, credentials, or generated experiences. */
+(function (root) {
+  'use strict';
+
+  const isHangul = c => !!c && c.charCodeAt(0) >= 0xac00 && c.charCodeAt(0) <= 0xd7a3;
+  function finalSound(value) {
+    const s = String(value).trim().replace(/[\s)\]}'"”’]+$/g, '');
+    const c = s.slice(-1);
+    if (isHangul(c)) return (c.charCodeAt(0) - 0xac00) % 28;
+    if (/\d/.test(c)) return [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][Number(c)];
+    return 0;
+  }
+  function particle(word, pair) { return finalSound(word) ? pair[0] : pair[1]; }
+  const object = s => s + particle(s, ['을', '를']);
+  const subject = s => s + particle(s, ['이', '가']);
+  function polite(stem) {
+    const c = stem.slice(-1), n = finalSound(stem);
+    if (!isHangul(c)) return stem + '입니다';
+    if (n === 0) return stem.slice(0, -1) + String.fromCharCode(c.charCodeAt(0) + 17) + '니다';
+    if (n === 8) return stem.slice(0, -1) + String.fromCharCode(c.charCodeAt(0) - 8 + 17) + '니다';
+    return stem + '습니다';
+  }
+  function tidy(s) {
+    return String(s || '').normalize('NFC').replace(/\r\n?/g, '\n')
+      .replace(/[\t\u00a0]+/g, ' ').replace(/ {2,}/g, ' ').trim()
+      .replace(/^(?:[-*•·]\s+|\d+[.)]\s+)/, '')
+      .replace(/^나는(?=\s)/, '저는').replace(/^내가(?=\s)/, '제가')
+      .replace(/^중([1-3])(?=\s|$)/,'중학교 $1학년')
+      .replace(/^((?:중학교\s*)?[1-3]학년)\s+(?!때|동안|이후|이전|부터|까지)/,'$1 때 ')
+      .replace(/오답노트/g, '오답 노트').replace(/친구 (의견|입장|생각|말|이야기)/g, '친구의 $1');
+  }
+  const strip = s => s.replace(/[.!。]+$/g, '').trim();
+  function finish(s) { return /[.!?。？！][”’"']?$/.test(s) ? s : s + '.'; }
+  function cleanPrefix(s) {
+    return s.trim();
+  }
+  function timeOnly(s) {
+    return /^(?:(?:매일|매주|매달|매번|꾸준히|직접|스스로|함께|계속|반복해서|차근차근|다시|더|자주|먼저|이후|앞으로|앞으로도|계속해서|열심히|꼼꼼히|정기적으로|집중해서|서로|많이|조금씩|하루|일주일에|주|달|한 달|두 달|세 달|한 학기|방과 후|수업 후|그 뒤|그 후)|\d+(?:\.\d+)?(?:년|개월|주|일|시간|분|초|회|번)(?:씩)?|동안|간|씩|에|후|전|,|\s)+$/.test(s);
+  }
+  function adjunctEnd(s) {
+    return /(?:에서|에게|한테|께|으로|까지|부터|처럼|보다|동안|때|씩|고|며|면서|도록|위해|않고|없이|지만|는데|아서|어서|여서|아도|어도|해도|더라도|거나|때문에|하여|해서|다르게|바르게|쉽게|빠르게|정확히|아직|이미)$/.test(s)
+      || /(?:함께|직접|스스로|꾸준히|매일|매주|먼저|서로|더|다시|자주|열심히|꼼꼼히|반복해서|계속)$/.test(s);
+  }
+  function phrasePrefix(prefix, relation) {
+    let s = cleanPrefix(prefix);
+    if (!s) return '';
+    s = s.replace(/(매일|하루|매주|주)\s*(\d+)\s*(분|시간|회|번)(?!씩)/g, '$1 $2$3씩');
+    const adverb=s.match(/^(.+?)\s+(잘|열심히|꼼꼼히|자세히|꾸준히|직접|스스로|함께|충분히|깊이|새롭게|다시)$/);
+    if(adverb && relation==='object')return phrasePrefix(adverb[1],relation)+adverb[2]+' ';
+    const quantity=s.match(/^(.*?)(\d+(?:,\d{3})*(?:\.\d+)?)\s*(개|쪽|문제|권)\s+(.+)$/);
+    if(quantity && relation==='object')return quantity[1]+phrasePrefix(quantity[4],relation)+quantity[2]+quantity[3]+(/(?:매일|매주|매달|매번|하루|일주일에)/.test(quantity[1])?'씩 ':' ');
+    const trailingQuantity=s.match(/^(.+?)\s+(\d+(?:,\d{3})*(?:\.\d+)?)(개|쪽|문제|권)$/);
+    if(trailingQuantity && relation==='object')return phrasePrefix(trailingQuantity[1],relation)+trailingQuantity[2]+trailingQuantity[3]+(/(?:매일|매주|매달|매번|하루|일주일에)/.test(trailingQuantity[1])?'씩 ':' ');
+    if (timeOnly(s) || adjunctEnd(s)) return s + ' ';
+    if (relation === 'object') {
+      if (/[을를]$/.test(s) || /(?:[은는]|에서|에게|한테|와|과|에)$/.test(s) && !/(?:결과|성과|교과|학과)$/.test(s)) return s + ' ';
+      return object(s) + ' ';
+    }
+    if (relation === 'subject') {
+      if (/[이가은는]$/.test(s) && !/(?:사이|차이|길이|높이|넓이|깊이|나이|아이|놀이|종이|평가|국가|작가|화가)$/.test(s)) return s + ' ';
+      return subject(s) + ' ';
+    }
+    if (relation === 'place') {
+      if (/(?:에|에서|으로|로)$/.test(s)) return s + ' ';
+      return s + '에 ';
+    }
+    if (relation === 'with') {
+      if (/(?:와|과|하고|랑|이랑)$/.test(s)) return s + ' ';
+      return s + particle(s, ['과', '와']) + ' ';
+    }
+    return s + ' ';
+  }
+
+  const actions = [
+    ['자료 조사', '자료를 조사', 'none'], ['오답 노트', '오답 노트를 작성', 'none'],
+    ['역할 분담', '역할을 나누', 'none', '었습니다'],
+    ['의견 조율', '의견을 조율', 'none'], ['의견 조정', '의견을 조정', 'none'],
+    ['계획 수립', '계획을 세우', 'none', '었습니다'],
+    ...['공부','학습','복습','예습','연습','암기','조사','탐구','탐색','발표','작성','정리','기록','확인','해결','개선','검토','점검','비교','분석','분류','실험','관찰','측정','제작','설계','구현','수정','보완','완성','시도','제안','설명','공유','이해','배려','존중','경청','조율','조정','반성','준비','수행','실천','계획','선택','담당','달성','발견','경험','체험','극복','포기','비난','응원','파악','독학','완료','생각','질문','요청'].map(w=>[w,w,'object']),
+    ...['도전','참여','참가','가입','기여','지원','입학','집중','성공','실패'].map(w=>[w,w,'place']),
+    ['발전','발전','subject'], ['성장','성장','subject'],
+    ...['대화','소통','협력','토론'].map(w=>[w,w,'with']),
+    ['노력','노력','none'], ['봉사','봉사','none'],
+    ['사과','사과','none'], ['감사','감사','none'],
+    ['검색','검색','object']
+  ].sort((a,b)=>b[0].length-a[0].length);
+
+  const lexical = [
+    ['찾아봄','찾아보았습니다','object'], ['알아봄','알아보았습니다','object'],
+    ['해봄','해보았습니다','object'], ['써봄','써보았습니다','object'],
+    ['도와줌','도와주었습니다','object'], ['도와 드림','도와 드렸습니다','object'],
+    ['읽음','읽었습니다','object'], ['읽기','읽었습니다','object'],
+    ['외움','외웠습니다','object'], ['외우기','외웠습니다','object'],
+    ['배움','배웠습니다','object'], ['배웠음','배웠습니다','object'],
+    ['깨달음','깨달았습니다','object'], ['알게 됨','알게 되었습니다','object'],
+    ['느낌','느꼈습니다','object'], ['느꼈음','느꼈습니다','object'],
+    ['만듦','만들었습니다','object'], ['만들었음','만들었습니다','object'],
+    ['만들기','만들었습니다','object'], ['배우기','배웠습니다','object'],
+    ['듣기','들었습니다','object'], ['쓰기','썼습니다','object'],
+    ['찾음','찾았습니다','object'], ['찾았음','찾았습니다','object'],
+    ['물어봄','물어보았습니다','object'], ['질문함','질문했습니다','object'],
+    ['들음','들었습니다','object'], ['들었음','들었습니다','object'],
+    ['적음','적었습니다','object'], ['씀','썼습니다','object'],
+    ['세움','세웠습니다','object'], ['세웠음','세웠습니다','object'],
+    ['나눔','나누었습니다','object'], ['나눴음','나누었습니다','object'],
+    ['나누기','나누었습니다','object'],
+    ['맡음','맡았습니다','object'], ['맡았음','맡았습니다','object'],
+    ['얻음','얻었습니다','object'], ['얻었음','얻었습니다','object'],
+    ['기름','길렀습니다','object'], ['키움','키웠습니다','object'],
+    ['도움','도왔습니다','explicit-object'],
+    ['달리기','달렸습니다','none'], ['달림','달렸습니다','none'],
+    ['다녀옴','다녀왔습니다','place'], ['나감','나갔습니다','place'],
+    ['걸음','걸었습니다','none'], ['지킴','지켰습니다','object'],
+    ['고침','고쳤습니다','object'], ['고쳤음','고쳤습니다','object'],
+    ['발표함','발표했습니다','object'], ['성장함','성장했습니다','none'],
+    ['성공함','성공했습니다','place'], ['실패함','실패했습니다','place']
+  ].sort((a,b)=>b[0].length-a[0].length);
+
+  function actionClause(input) {
+    let s = input, tense = 'past', suffix = '';
+    const mod = [
+      [/(?:하지\s*못함|하지\s*못했음|\s*못함|\s*못했음)$/, 'negative'],
+      [/(?:하지\s*않음|하지\s*않았음|\s+안함|\s+안\s*함)$/, 'not'],
+      [/(?:하고\s*싶음|하고\s*싶다|하고\s*싶어요)$/, 'want'],
+      [/(?:할\s*예정|할\s*예정임|\s+예정|\s+예정임)$/, 'planned'],
+      [/(?:할\s*계획|할\s*계획임)$/, 'plan'],
+      [/(?:하고자\s*함)$/, 'intend'],
+      [/(?:했음|하였음|했다|하였다고함|했어요|했슴|함|하기)$/, 'past'],
+      [/(?:해요|한다)$/, 'present']
+    ];
+    for (const [re,value] of mod) {
+      const m=s.match(re); if(m){s=s.slice(0,m.index).trim();tense=value;suffix=m[0];break;}
+    }
+    if ((!suffix || /^(?:함|하기)$/.test(suffix)) && /^(?:앞으로|앞으로도|내년(?:에)?|다음\s*(?:주|달|학기|해)(?:에)?|입학\s*후|진학\s*후)\s/.test(s)) tense='intend';
+    for(const [noun,stem,relation,ending] of actions) {
+      if(!s.endsWith(noun)) continue;
+      const prefix=s.slice(0,-noun.length).trim();
+      if(prefix && !/\s$/.test(s.slice(0,-noun.length)) && !/(?:을|를|에|와|과|고|의)$/.test(prefix)) continue;
+      let pre=phrasePrefix(prefix,relation);
+      if(noun==='검색' && prefix==='인터넷') pre='인터넷에서 ';
+      if(noun==='질문' && /(?:선생님|교사|친구|부모님|팀원|모둠원|선배|후배)$/.test(prefix))pre=prefix+'에게 ';
+      if(['실험','탐구','연습','발표','봉사'].includes(noun) && /(?:동아리|수업|교실|도서관|학교)$/.test(prefix)) pre=prefix+'에서 ';
+      if(['실험','탐구','연습','발표','공부','학습','복습','예습','암기','독서'].includes(noun) && /(?:수업\s*시간|국어\s*시간|수학\s*시간|과학\s*시간|영어\s*시간|사회\s*시간|역사\s*시간|체육\s*시간|쉬는\s*시간|점심\s*시간|독서\s*시간|동아리\s*시간)$/.test(prefix)) pre=prefix+'에 ';
+      if(relation==='with' && prefix && !timeOnly(prefix) && !adjunctEnd(prefix)){
+        const partner=/(?:와|과|하고|이랑|랑|친구|친구들|선생님|교사|부모님|가족|팀원|모둠원|구성원|동료|선배|후배)$/.test(prefix);
+        if(!partner && ['토론','대화','소통'].includes(noun))pre=prefix.replace(/[을를]$/,'')+'에 관해 ';
+        if(!partner && noun==='협력'){
+          if(/(?:프로젝트|활동|과제|수업|모둠|팀)$/.test(prefix))pre=prefix+'에서 ';
+          else return null;
+        }
+      }
+      const forms={past:ending ? stem+ending : stem+'했습니다',present:ending?polite(stem):stem+'합니다',
+        negative:stem+(ending?'지 못했습니다':'하지 못했습니다'),not:stem+(ending?'지 않았습니다':'하지 않았습니다'),
+        want:stem+(ending?'고 싶습니다':'하고 싶습니다'),planned:stem+(ending?'ㄹ 예정입니다':'할 예정입니다'),
+        plan:stem+(ending?'ㄹ 계획입니다':'할 계획입니다'),intend:stem+(ending?'고자 합니다':'하고자 합니다')};
+      // Contractions for the few native verbs in multiword entries.
+      let predicate=forms[tense];
+      if(ending) predicate=predicate.replace(/나누었습니다/g,'나누었습니다').replace(/세우었습니다/g,'세웠습니다').replace(/우ㄹ/g,'울').replace(/누ㄹ/g,'눌');
+      return pre+predicate;
+    }
+    return null;
+  }
+
+  function fragment(input, index, context) {
+    const original=tidy(input), s=strip(original);
+    if(!s) return null;
+    // Keep questions, quotations, and already edited complete sentences intact.
+    if(/[?？]$/.test(original)) return {text:original, complete:true};
+    if(/니다$/.test(s)) return {text:finish(original),complete:true};
+    let m;
+    if((m=s.match(/^(.+?)\s*(\d+(?:\.\d+)?)점\s*(?:→|->|에서)\s*(\d+(?:\.\d+)?)점(?:으로)?$/))) {
+      const delta=Number(m[3])-Number(m[2]);
+      return {text:finish(phrasePrefix(m[1],'subject')+m[2]+'점에서 '+m[3]+'점으로 '+(delta>0?'올랐습니다':delta<0?'낮아졌습니다':'유지되었습니다'))};
+    }
+    if((m=s.match(/^(.+?)\s*(\d+(?:\.\d+)?)점\s*(상승|향상|하락)$/))) return {text:finish(phrasePrefix(m[1],'subject')+m[2]+'점 '+(m[3]==='하락'?'낮아졌습니다':'올랐습니다'))};
+    if((m=s.match(/^(.+?)\s+(?:달성 실패|미달성)$/))) return {text:finish(phrasePrefix(m[1],'object')+'달성하지 못했습니다')};
+    if((m=s.match(/^(.+?)\s+(부족|부족함)$/))) return {text:finish(phrasePrefix(m[1],'subject')+'부족했습니다')};
+    if((m=s.match(/^(.+?)\s+(향상|향상됨|상승|하락|증가|증가함|감소|감소함|개선됨|생김|생겼음|생겼다|높아짐|낮아짐|늘어남|줄어듦|좋아짐|나빠짐)$/))) {
+      const changes={향상:'향상되었습니다',향상됨:'향상되었습니다',상승:'올랐습니다',하락:'낮아졌습니다',증가:'증가했습니다',증가함:'증가했습니다',감소:'감소했습니다',감소함:'감소했습니다',개선됨:'개선되었습니다',생김:'생겼습니다',생겼음:'생겼습니다',생겼다:'생겼습니다',높아짐:'높아졌습니다',낮아짐:'낮아졌습니다',늘어남:'늘어났습니다',줄어듦:'줄어들었습니다',좋아짐:'좋아졌습니다',나빠짐:'나빠졌습니다'};
+      return {text:finish(phrasePrefix(m[1],'subject')+changes[m[2]])};
+    }
+    if((m=s.match(/^(.+?)\s+(충돌|충돌함)$/))) return {text:finish(phrasePrefix(m[1],'subject')+'충돌했습니다')};
+    if((m=s.match(/^(.+?)\s+이해\s+어려움$/))) return {text:finish(phrasePrefix(m[1],'object')+'이해하는 데 어려움이 있었습니다')};
+    if((m=s.match(/^(.+?)\s+(많음|적음)$/))) return {text:finish(phrasePrefix(m[1],'subject')+(m[2]==='많음'?'많았습니다':'적었습니다'))};
+    if((m=s.match(/^(.+?)\s+(낮음|높음)$/))) return {text:finish(phrasePrefix(m[1],'subject')+(m[2]==='낮음'?'낮았습니다':'높았습니다'))};
+    if((m=s.match(/^(.+?)\s+(있음|없음)$/))) return {text:finish((/할 수$/.test(m[1])?m[1]+' ':phrasePrefix(m[1],'subject'))+(m[2]==='있음'?'있었습니다':'없었습니다'))};
+    if((m=s.match(/^(.+?)\s+(어려움|어려웠음|힘듦|힘들었음|재미있음|흥미로움|아쉬움)$/))) {
+      const endings={어려움:'어려웠습니다',어려웠음:'어려웠습니다',힘듦:'힘들었습니다',힘들었음:'힘들었습니다',재미있음:'재미있었습니다',흥미로움:'흥미로웠습니다',아쉬움:'아쉬웠습니다'};
+      const pre=/(?:하기|는\s*것)$/.test(m[1])?m[1]+' ':phrasePrefix(m[1],'subject');
+      return {text:finish(pre+endings[m[2]])};
+    }
+    if((m=s.match(/^(.+?)\s+(?:안\s*오름|오르지\s*않음)$/))) return {text:finish(phrasePrefix(m[1],'subject')+'오르지 않았습니다')};
+    if((m=s.match(/^(.+?)\s+(?:역할)$/))) return {text:finish(m[1]+' 역할을 맡았습니다')};
+    if((m=s.match(/^(.+?)\s+관심(?:이?\s*생김|\s*생겼음)?$/))) return {text:finish(phrasePrefix(m[1],'place')+'관심이 생겼습니다')};
+    if((m=s.match(/^(.+?)\s+궁금(?:함)?$/))) return {text:finish(phrasePrefix(m[1],'subject')+'궁금했습니다')};
+    if((m=s.match(/^(.+?)\s+목표$/))) return {text:finish(object(m[1])+' 목표로 삼았습니다')};
+    if((m=s.match(/^(.+?)\s+(?:성과|결과)$/))) return null;
+    if((m=s.match(/^(.*?)(?:발표\s+긴장)$/))) return {text:finish((m[1]?m[1].trim()+' ':'')+'발표할 때 긴장했습니다')};
+    if((m=s.match(/^(.+?)\s+다툼$/))) return {text:finish(phrasePrefix(m[1],'with')+'다투었습니다')};
+    if((m=s.match(/^(.+?)\s+갈등$/))) return {text:finish(phrasePrefix(m[1],'with')+'갈등을 겪었습니다')};
+    if(index===2 && (m=s.match(/^(.+?)(?:의\s+|\s+)중요성$/)))return {text:finish(object(m[1]+'의 중요성')+' 배웠습니다')};
+
+    const action=actionClause(s); if(action) return {text:finish(action)};
+    // Duration/count after an action: 발표 연습 10번 → 발표를 10번 연습했습니다.
+    if((m=s.match(/^(.+?)\s+(\d+(?:\.\d+)?)(분|시간|회|번)$/))) {
+      const clause=actionClause(m[1]);
+      if(clause){const withCount=clause.replace(/(\S+했습니다)$/,m[2]+m[3]+' $1');return {text:finish(withCount)};}
+    }
+    for(const [tail,replacement,relation] of lexical) {
+      if(!s.endsWith(tail))continue;
+      const prefix=s.slice(0,-tail.length).trim();
+      if(relation==='explicit-object' && !/[을를]$/.test(prefix))continue;
+      if(!prefix && ['적음','씀','도움','기름','걸음','느낌','배움'].includes(tail))continue;
+      return {text:finish(phrasePrefix(prefix,relation==='explicit-object'?'object':relation)+replacement)};
+    }
+    // Finite endings do not require guesses about an unmentioned activity.
+    const endRules=[
+      [/고\s*싶음$/, '고 싶습니다'], [/고\s*싶다$/, '고 싶습니다'], [/고\s*싶어요$/, '고 싶습니다'],
+      [/하고자\s*함$/, '하고자 합니다'], [/지\s*못함$/, '지 못했습니다'], [/지\s*않음$/, '지 않았습니다'],
+      [/해야\s*함$/, '해야 합니다'], [/해야만\s*함$/, '해야만 합니다'],
+      [/고\s*싶어짐$/, '고 싶어졌습니다'],
+      [/할\s*(예정|계획)임?$/, '할 $1입니다'], [/(될|갈|볼|읽을|배울)\s*(예정|계획)임?$/, '$1 $2입니다'],
+      [/했음$/, '했습니다'], [/했슴$/, '했습니다'], [/했어요$/, '했습니다'], [/했다$/, '했습니다'],
+      [/함$/, '했습니다'], [/됨$/, '되었습니다'], [/했는데$/, '했습니다'],
+      [/였음$/, '였습니다'], [/었음$/, '었습니다'], [/았음$/, '았습니다'], [/웠음$/, '웠습니다'],
+      [/았어요$/, '았습니다'], [/었어요$/, '었습니다'], [/웠어요$/, '웠습니다'],
+      [/았[다]$/, '았습니다'], [/었[다]$/, '었습니다'], [/웠[다]$/, '웠습니다'],
+      [/였[다]$/, '였습니다'], [/있음$/, '있었습니다'], [/없음$/, '없었습니다'],
+      [/모름$/, /(?:처음|당시|그때)/.test(s)?'몰랐습니다':'모릅니다'], [/느꼈음$/, '느꼈습니다'], [/어려움$/, '어려웠습니다'],
+      [/힘듦$/, '힘들었습니다'], [/뿌듯함$/, '뿌듯했습니다'], [/아쉬움$/, '아쉬웠습니다'],
+      [/새로움$/, '새로웠습니다'], [/기쁨$/, '기뻤습니다'], [/슬픔$/, '슬펐습니다'],
+      [/어려워요$/, '어렵습니다'], [/힘들어요$/, '힘듭니다'], [/좋아요$/, '좋습니다'],
+      [/즐거워요$/, '즐겁습니다'], [/해요$/, '합니다'],
+      [/임$/, '입니다']
+    ];
+    for(const [re,replacement] of endRules) if(re.test(s))return {text:finish(s.replace(re,replacement))};
+    if(/음$/.test(s) && finalSound(s.slice(0,-1))===20)return {text:finish(s.slice(0,-1)+'습니다')};
+    if(/(?:하다|되다|있다|없다|싶다|어렵다|힘들다|중요하다|필요하다|느끼다|알다|모르다|생각한다|배운다|읽는다)$/.test(s)) {
+      if(/한다$/.test(s))return {text:finish(s.replace(/한다$/,'합니다'))};
+      if(/는다$/.test(s))return {text:finish(s.replace(/는다$/,'습니다'))};
+      return {text:finish(polite(s.slice(0,-1)))};
+    }
+    return null;
+  }
+
+  function splitMemo(raw) {
+    const s=tidy(raw).replace(/(^|\n)\s*\d+[.)]\s+/g,'$1'), out=[]; let start=0, depth=0, quote='';
+    const pairs={'“':'”','‘':'’','"':'"',"'":"'"};
+    for(let i=0;i<s.length;i++) {
+      const c=s[i];
+      if(quote){if(c===quote)quote='';continue;}
+      if(pairs[c]){quote=pairs[c];continue;}
+      if('([{'.includes(c)){depth++;continue;}
+      if(')]}'.includes(c)){depth=Math.max(0,depth-1);continue;}
+      if(depth)continue;
+      let cut=false, include=false;
+      if(c==='\n'||c===';'||c==='•')cut=true;
+      else if(c===',' && !(/\d/.test(s[i-1]||'')&&/\d/.test(s[i+1]||'')))cut=true;
+      else if(c==='/' && /\s/.test(s[i-1]||'')&&/\s/.test(s[i+1]||''))cut=true;
+      else if(/[.!?。？！]/.test(c) && !(/\d/.test(s[i-1]||'')&&/\d/.test(s[i+1]||'')) && (!s[i+1]||/\s/.test(s[i+1]))) {cut=true;include=true;}
+      if(cut){const part=s.slice(start,i+(include?1:0)).trim();if(part)out.push(part);start=i+1;}
+    }
+    const last=s.slice(start).trim();if(last)out.push(last);
+    return out;
+  }
+  function combineSentences(items,index) {
+    if(items.length===2 && items.every(x=>!x.complete) && items.every(x=>!/[?!]/.test(x.text))) {
+      const a=items[0].text,b=items[1].text;
+      // Coordinate adjacent actions; never add an inferred cause or achievement.
+      if(index===1 && /했습니다\.$/.test(a) && /했습니다\.$/.test(b)) return a.replace(/했습니다\.$/,'하고 ')+b;
+      if(index===2 && /했습니다\.$/.test(a)) return a.replace(/했습니다\.$/,'했고 ')+b;
+    }
+    return items.map(x=>x.text).join(' ');
+  }
+  function explicitSetting(part) {
+    const s=strip(tidy(part));
+    if(/(?:학년)$/.test(s))return s+' 때 ';
+    if(/(?:시간)$/.test(s) && !/\d+(?:\.\d+)?시간$/.test(s))return s+'에 ';
+    if(/(?:수행평가|프로젝트|수업|활동|동아리|대회|캠프|학교|교실|도서관)$/.test(s))return s+'에서 ';
+    if(/(?:방학|기간)$/.test(s))return s+' 동안 ';
+    if(timeOnly(s))return s+' ';
+    return '';
+  }
+  function compose(memos, context) {
+    context=context||{};
+    const values=Array.from({length:3},(_,i)=>tidy(Array.isArray(memos)?memos[i]:''));
+    const paragraphs=[],warnings=[],unresolved=[],usedMemoIndexes=[];
+    for(let index=0;index<values.length;index++){
+      if(!values[index])continue;
+      let parts=splitMemo(values[index]);
+      // Explicit arrows are sequence markers, except score transitions.
+      parts=parts.flatMap(part=>/\d+(?:\.\d+)?점\s*(?:→|->)\s*\d/.test(part)?[part]:part.split(/\s*(?:→|->)\s*/).filter(Boolean));
+      const results=[];
+      for(let n=0;n<parts.length;n++){
+        const part=parts[n]; let result=fragment(part,index,context);
+        if(!result && explicitSetting(part) && n+1<parts.length){
+          let setting=explicitSetting(part),end=n+1;
+          while(end<parts.length && !fragment(parts[end],index,context) && explicitSetting(parts[end])){setting+=explicitSetting(parts[end]);end++;}
+          const next=end<parts.length?fragment(parts[end],index,context):null;
+          if(next){result={text:setting+next.text};n=end;}
+        }
+        if(!result && n+1<parts.length && /^[가-힣A-Za-z0-9\s]{1,35}$/.test(part)) {
+          const next=strip(parts[n+1]);
+          if(/^(?:어려움|부족|부족함|향상|향상됨|궁금함|관심|생김|힘듦|충돌|갈등)$/.test(next)) {
+            result=fragment(part+' '+next,index,context);if(result)n++;
+          } else if(n+2<parts.length && /^[가-힣A-Za-z0-9\s]{1,25}$/.test(next) && /^(?:어려움|부족|향상|향상됨|궁금함|힘듦|충돌)$/.test(strip(parts[n+2]))) {
+            result=fragment(part+' '+next+' '+parts[n+2],index,context);if(result)n+=2;
+          }
+        }
+        if(!result && n+1<parts.length && /^[가-힣A-Za-z0-9\s]{1,35}$/.test(part)) {
+          const next=parts[n+1];
+          // A noun enumeration sharing an explicit predicate: 교과서, 참고서 읽음.
+          if(/\s(?:읽음|읽기|비교|조사|분석|관찰|정리|작성|연습|복습|암기)(?:함|했음)?$/.test(strip(next))){
+            result=fragment(part+particle(part,['과','와'])+' '+next,index,context);
+            if(result)n++;
+          }
+        }
+        if(result)results.push(result);
+        else unresolved.push({index,text:part});
+      }
+      if(results.length){paragraphs.push({index,text:combineSentences(results,index)});usedMemoIndexes.push(index);}
+    }
+    for(const item of unresolved) {
+      const clipped=item.text.length>65?item.text.slice(0,65)+'…':item.text;
+      warnings.push((item.index+1)+'번 메모의 “'+clipped+'”에는 어떤 일이 있었는지 조금 더 써 주세요. 이 부분은 본문에 아직 넣지 않았습니다.');
+    }
+    return {text:paragraphs.map(p=>p.text).join('\n\n'),paragraphs,warnings,unresolved,usedMemoIndexes,version:'6.2'};
+  }
+  const api=Object.freeze({compose});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.CareerMemoComposer=api;
+})(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<meta name="career-version" content="6.3">
 </head>
 <body>
 <header class="topbar">
@@ -315,13 +690,27 @@
 <div class="student-bar">
 <div class="student-left">
 <label class="student-id-field"><span class="label-small">지역(시도)</span><select aria-label="시도 선택" class="student-input" id="student-region"><option value="">시도 선택</option><option value="서울특별시">서울특별시</option><option value="부산광역시">부산광역시</option><option value="대구광역시">대구광역시</option><option value="인천광역시">인천광역시</option><option value="광주광역시">광주광역시</option><option value="대전광역시">대전광역시</option><option value="울산광역시">울산광역시</option><option value="세종특별자치시">세종특별자치시</option><option value="경기도">경기도</option><option value="강원특별자치도">강원특별자치도</option><option value="충청북도">충청북도</option><option value="충청남도">충청남도</option><option value="전북특별자치도">전북특별자치도</option><option value="전라남도">전라남도</option><option value="경상북도">경상북도</option><option value="경상남도">경상남도</option><option value="제주특별자치도">제주특별자치도</option></select></label>
-<label class="student-id-field school-field"><span class="label-small">학교</span><input aria-label="학교명 입력 또는 선택" autocomplete="off" class="student-input" id="student-school" list="school-suggestions" maxlength="60" placeholder="학교명 입력·선택"/><datalist id="school-suggestions"></datalist></label>
+<div class="student-id-field school-field">
+<label class="label-small" id="student-school-label" for="student-school">학교</label>
+<select class="student-input" id="student-school-select" aria-label="서울 학교 선택" aria-describedby="school-selection-help" hidden><option value="">학교를 선택하세요</option></select>
+<input aria-label="학교명 입력 또는 선택" autocomplete="off" class="student-input" id="student-school" list="school-suggestions" maxlength="60" placeholder="시도를 먼저 선택하세요"/>
+<datalist id="school-suggestions"></datalist>
+</div>
 <label class="student-id-field"><span class="label-small">학년</span><select aria-label="학년 선택" class="student-input" id="student-grade"><option value="">학년 선택</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select></label>
 <label class="student-id-field"><span class="label-small">반</span><select aria-label="반 선택" class="student-input" id="student-class"><option value="">반 선택</option></select></label>
 <label class="student-id-field"><span class="label-small">번호 (선택)</span><select aria-label="번호 선택" class="student-input" id="student-number"><option value="">번호 선택</option></select></label>
 <label class="student-id-field"><span class="label-small">작성자 별명 (선택)</span><input autocomplete="off" class="student-input" id="student-name" maxlength="35" placeholder="예: 과학탐험가"/></label>
 </div>
-<div class="student-notice">지역·학교·학년·반을 선택한 뒤 글을 작성하세요. 학교명은 직접 입력하거나 이 기기에서 이전에 사용한 학교를 선택할 수 있어요. 입력 정보는 이 기기의 저장 및 제출용 파일에만 포함됩니다.</div>
+<section class="school-picker-tools" id="seoul-school-tools" aria-label="서울 학교 선택 도움말" hidden>
+<div class="school-picker-top"><span class="school-catalog-badge">서울 학교 목록</span><span class="school-selection-text" id="school-selected-name">학교를 선택하세요.</span><button class="btn btn-small btn-soft" id="school-filter-toggle" type="button" aria-expanded="false" aria-controls="school-filter-panel">학교 빨리 찾기</button></div>
+<div class="school-filter-panel" id="school-filter-panel" hidden>
+<label class="school-filter-label" for="student-school-filter">학교명으로 목록 좁히기 <span>(선택 사항)</span></label>
+<div class="school-filter-row"><input class="student-input" id="student-school-filter" type="search" maxlength="60" autocomplete="off" placeholder="예: 가락, 강명, 서울대학교"/><button class="btn btn-small" id="school-filter-clear" type="button">전체 목록</button></div>
+</div>
+<p class="school-selection-help" id="school-selection-help" role="status" aria-live="polite"></p>
+<details class="school-source-details"><summary>학교 목록 출처·기준 보기</summary><p><a href="https://www.schoolinfo.go.kr/ei/ss/pneiss_a08_s0.do" target="_blank" rel="noopener noreferrer">학교알리미 전국학교현황</a>의 서울 공개 목록을 바탕으로 중학교 391개와 별도 분류 중학교 과정 8개를 넣었습니다. 폐교가 확인된 공진중학교는 신규 선택 목록에서 제외했습니다. 목록 확인일: 2026년 11월 10일. 신설·폐교·교명 변경이 실시간으로 반영되는 방식은 아닙니다. 목록에서 학교를 찾지 못하면 다른 학교를 대신 선택하지 말고 선생님께 알려 주세요.</p></details>
+</section>
+<div class="student-notice">지역·학교·학년·반을 선택한 뒤 글을 작성하세요. <strong>서울은 학교 목록에서 선택</strong>하고, 다른 시도는 기존처럼 학교명을 입력합니다. 입력 정보는 이 기기의 저장 및 제출용 파일에만 포함됩니다.</div>
 <div>
 <div class="autosave" id="save-state" role="status"><span aria-hidden="true" class="autosave-dot"></span><span>이 브라우저에 자동 저장</span></div>
 <div class="privacy">공용 컴퓨터라면 사용 후 기록을 삭제하세요.</div>
@@ -371,9 +760,20 @@
 </div>
 </div>
 <div class="compose-row">
-<div class="subhelp">세 칸의 메모는 본문에 자동 포함되지 않아요.</div>
-<button class="btn btn-soft btn-small" id="compose" type="button">✨ 메모로 글의 뼈대 만들기</button>
+<div class="subhelp">메모의 행동과 결과를 문장으로 다듬고, 미리 본 뒤 본문에 넣어요.</div>
+<button class="btn btn-soft btn-small" id="compose" type="button">✨ 메모로 초안 문장 만들기</button>
 </div>
+
+<section class="compose-preview" id="compose-preview-panel" aria-labelledby="compose-preview-title" hidden>
+<h4 id="compose-preview-title">메모로 만든 초안 미리보기</h4>
+<p>내 경험과 맞는지 읽어 보세요. 이곳에서 표현을 고친 다음 본문에 넣을 수 있어요.</p>
+<label class="label-small" for="compose-preview">본문에 넣을 문장</label>
+<textarea id="compose-preview" maxlength="100000" aria-describedby="compose-status"></textarea>
+<div class="compose-warnings" id="compose-warnings" hidden><p>이 메모를 조금 더 적어 주세요</p><ul id="compose-warning-list"></ul></div>
+<div class="compose-actions"><button class="btn btn-primary" id="compose-apply" type="button">본문에 넣기</button><button class="btn" id="compose-close" type="button">미리보기 닫기</button></div>
+<p class="compose-status" id="compose-status" role="status" aria-live="polite"></p>
+</section>
+<div class="compose-undo-row" id="compose-undo-row" hidden><span>방금 초안을 적용하기 전의 글을 다시 가져올 수 있어요.</span><button class="btn btn-small" id="compose-undo" type="button">이전 본문으로 되돌리기</button></div>
 <div class="step-head write-head"><span class="step-num">2</span><h3>자신의 문장으로 초안 완성하기</h3><span class="step-sub">메모를 풀어서 자연스럽게 적어 보세요</span></div>
 <label class="label-small" for="essay-draft" style="display:block;margin-bottom:9px">자기소개서 본문</label>
 <textarea class="draft-field" id="essay-draft" placeholder="처음에는 어떤 상황이었는지, 나는 어떤 행동을 했는지, 그리고 무엇을 배우거나 바꾸었는지 순서대로 적어 보세요."></textarea>
@@ -397,20 +797,21 @@
 <div><div class="section-label" style="margin-bottom:4px">FINISH · 완성하고 저장하기</div><h3>작성한 글을 한 번에 모아볼까요?</h3><p>저장한 파일은 수업 제출이나 다음 시간 이어쓰기에 사용할 수 있어요.</p></div>
 <div class="export-buttons">
 <button class="btn" id="preview-open" type="button">👀 전체 글 미리보기</button>
-<button class="btn btn-primary" id="download-txt" type="button">⬇ 제출용 TXT</button>
+<button class="btn btn-primary" id="download-json" type="button">⬇ 선생님께 제출할 JSON 저장</button>
+<button class="btn" id="download-txt" type="button">글 읽기용 TXT 저장</button>
 </div>
 </div>
 <div class="export-sub">
 <button class="btn btn-small" id="download-csv" type="button">CSV로 저장 (시트용)</button>
-<button class="btn btn-small" id="download-json" type="button">제출용 JSON 파일 저장</button>
-<button class="btn btn-small" id="download-teacher-backup" type="button">교사용 통합 작업 백업</button>
+
+
 <button class="btn btn-small" id="upload-json" type="button">백업 파일 불러오기</button>
 <button class="btn btn-small btn-warn" id="clear-data" type="button">이 기기 기록 지우기</button>
-<span class="export-sub-help">학생용 JSON에는 교사 의견이 포함되지 않습니다. 교사용 백업에는 비공개 메모가 포함됩니다.</span>
+<span class="export-sub-help">선생님께는 JSON 파일을 전달하세요. TXT는 글 읽기용, CSV는 스프레드시트용입니다.</span>
 <input accept=".json,application/json" hidden="" id="upload-file" type="file"/>
 </div>
 </section>
-<p class="footnote">수업용 모의 자기소개서 지도 프로그램 · 초안은 이 기기의 브라우저에 저장됩니다. AI 분석 버튼을 클릭하면 해당 글과 지도 기준이 외부 API로 전송됩니다. 중요한 글은 JSON 파일로 백업하세요.</p>
+<p class="footnote">v6.3 · 수업용 모의 자기소개서 지도 프로그램 · 메모 문장 다듬기와 초안 저장은 이 기기에서 처리됩니다. 제출용 JSON 파일을 저장해 선생님께 전달하세요.</p>
 </div>
 <div aria-hidden="true" class="modal-layer" id="qr-modal">
 <section aria-labelledby="qr-heading" aria-modal="true" class="modal" role="dialog">
@@ -430,6 +831,7 @@
 
 
 <div aria-live="polite" class="toast" id="toast" role="status"></div>
+<script id="seoul-school-catalog" type="application/json">{"region":"서울특별시","checkedAt":"2026-11-10","version":"2026-11-10-seoul-1","sourceTitle":"학교알리미 전국학교현황 — 서울","sourceUrl":"https://www.schoolinfo.go.kr/ei/ss/pneiss_a08_s0.do","coverage":"중학교 분류 391개 및 별도 분류 중학교 과정 8개","note":"공개 목록을 확인해 내장한 스냅샷입니다. 실시간 API 연동이 아니며 신설·폐교·교명 변경은 목록 업데이트가 필요합니다.","excluded":[{"name":"공진중학교","reason":"폐교 확인","source":"https://enews.sen.go.kr/news/view.do?bbsSn=190658&step1=3&step2=1"}],"nameCorrections":[{"from":"이화여자대학교사범대학부속이화?금란중학교","to":"이화여자대학교사범대학부속이화·금란중학교","reason":"공식 교육청 명칭을 근거로 가운데점 표시 오류 보정","source":"https://enews.sen.go.kr/news/view.do?bbsSn=187849&step1=3&step2=1"}],"schools":[{"name":"가락중학교","category":"middle"},{"name":"가산중학교","category":"middle"},{"name":"가원중학교","category":"middle"},{"name":"가재울중학교","category":"middle"},{"name":"강남중학교","category":"middle"},{"name":"강동중학교","category":"middle"},{"name":"강명중학교","category":"middle"},{"name":"강북중학교","category":"middle"},{"name":"강빛중학교","category":"middle"},{"name":"강신중학교","category":"middle"},{"name":"강일중학교","category":"middle"},{"name":"강현중학교","category":"middle"},{"name":"개봉중학교","category":"middle"},{"name":"개운중학교","category":"middle"},{"name":"개웅중학교","category":"middle"},{"name":"개원중학교","category":"middle"},{"name":"개포중학교","category":"middle"},{"name":"거원중학교","category":"middle"},{"name":"건국대학교사범대학부속중학교","category":"middle"},{"name":"경서중학교","category":"middle"},{"name":"경성중학교","category":"middle"},{"name":"경수중학교","category":"middle"},{"name":"경신중학교","category":"middle"},{"name":"경원중학교","category":"middle"},{"name":"경인중학교","category":"middle"},{"name":"경일중학교","category":"middle"},{"name":"경희여자중학교","category":"middle"},{"name":"경희중학교","category":"middle"},{"name":"고덕중학교","category":"middle"},{"name":"고려대학교사범대학부속중학교","category":"middle"},{"name":"고명중학교","category":"middle"},{"name":"고척중학교","category":"middle"},{"name":"공릉중학교","category":"middle"},{"name":"공항중학교","category":"middle"},{"name":"관악중학교","category":"middle"},{"name":"광남중학교","category":"middle"},{"name":"광성중학교","category":"middle"},{"name":"광신중학교","category":"middle"},{"name":"광양중학교","category":"middle"},{"name":"광운중학교","category":"middle"},{"name":"광장중학교","category":"middle"},{"name":"광진중학교","category":"middle"},{"name":"광희중학교","category":"middle"},{"name":"구로중학교","category":"middle"},{"name":"구룡중학교","category":"middle"},{"name":"구산중학교","category":"middle"},{"name":"구암중학교","category":"middle"},{"name":"구의중학교","category":"middle"},{"name":"구일중학교","category":"middle"},{"name":"국사봉중학교","category":"middle"},{"name":"금옥중학교","category":"middle"},{"name":"금호중학교","category":"middle"},{"name":"길음중학교","category":"middle"},{"name":"난곡중학교","category":"middle"},{"name":"난우중학교","category":"middle"},{"name":"남강중학교","category":"middle"},{"name":"남대문중학교","category":"middle"},{"name":"남서울중학교","category":"middle"},{"name":"남성중학교","category":"middle"},{"name":"내곡중학교","category":"middle"},{"name":"노곡중학교","category":"middle"},{"name":"노원중학교","category":"middle"},{"name":"노일중학교","category":"middle"},{"name":"녹천중학교","category":"middle"},{"name":"단국대학교사범대학부속중학교","category":"middle"},{"name":"당곡중학교","category":"middle"},{"name":"당산서중학교","category":"middle"},{"name":"당산중학교","category":"middle"},{"name":"대경중학교","category":"middle"},{"name":"대광중학교","category":"middle"},{"name":"대림중학교","category":"middle"},{"name":"대명중학교","category":"middle"},{"name":"대방중학교","category":"middle"},{"name":"대성중학교","category":"middle"},{"name":"대신중학교","category":"middle"},{"name":"대영중학교","category":"middle"},{"name":"대왕중학교","category":"middle"},{"name":"대원국제중학교","category":"middle"},{"name":"대청중학교","category":"middle"},{"name":"대치중학교","category":"middle"},{"name":"덕산중학교","category":"middle"},{"name":"덕성여자중학교","category":"middle"},{"name":"덕수중학교","category":"middle"},{"name":"덕원중학교","category":"middle"},{"name":"도곡중학교","category":"middle"},{"name":"도봉중학교","category":"middle"},{"name":"동구여자중학교","category":"middle"},{"name":"동국대학교사범대학부속가람중학교","category":"middle"},{"name":"동국대학교사범대학부속중학교","category":"middle"},{"name":"동대문중학교","category":"middle"},{"name":"동덕여자중학교","category":"middle"},{"name":"동도중학교","category":"middle"},{"name":"동마중학교","category":"middle"},{"name":"동명여자중학교","category":"middle"},{"name":"동북중학교","category":"middle"},{"name":"동성중학교","category":"middle"},{"name":"동신중학교","category":"middle"},{"name":"동양중학교","category":"middle"},{"name":"동원중학교","category":"middle"},{"name":"동일중학교","category":"middle"},{"name":"동작중학교","category":"middle"},{"name":"둔촌중학교","category":"middle"},{"name":"등명중학교","category":"middle"},{"name":"등원중학교","category":"middle"},{"name":"등촌중학교","category":"middle"},{"name":"마곡중학교","category":"middle"},{"name":"마곡하늬중학교","category":"middle"},{"name":"마장중학교","category":"middle"},{"name":"마포중학교","category":"middle"},{"name":"면목중학교","category":"middle"},{"name":"명덕여자중학교","category":"middle"},{"name":"명일중학교","category":"middle"},{"name":"명지중학교","category":"middle"},{"name":"목동중학교","category":"middle"},{"name":"목운중학교","category":"middle"},{"name":"목일중학교","category":"middle"},{"name":"무학중학교","category":"middle"},{"name":"문래중학교","category":"middle"},{"name":"문성중학교","category":"middle"},{"name":"문일중학교","category":"middle"},{"name":"문정중학교","category":"middle"},{"name":"문창중학교","category":"middle"},{"name":"문현중학교","category":"middle"},{"name":"미성중학교","category":"middle"},{"name":"반포중학교","category":"middle"},{"name":"방배중학교","category":"middle"},{"name":"방산중학교","category":"middle"},{"name":"방원중학교","category":"middle"},{"name":"방이중학교","category":"middle"},{"name":"방학중학교","category":"middle"},{"name":"방화중학교","category":"middle"},{"name":"배명중학교","category":"middle"},{"name":"배문중학교","category":"middle"},{"name":"배재중학교","category":"middle"},{"name":"배화여자중학교","category":"middle"},{"name":"백석중학교","category":"middle"},{"name":"백운중학교","category":"middle"},{"name":"번동중학교","category":"middle"},{"name":"보성여자중학교","category":"middle"},{"name":"보성중학교","category":"middle"},{"name":"보인중학교","category":"middle"},{"name":"봉림중학교","category":"middle"},{"name":"봉영여자중학교","category":"middle"},{"name":"봉원중학교","category":"middle"},{"name":"봉은중학교","category":"middle"},{"name":"봉화중학교","category":"middle"},{"name":"북서울중학교","category":"middle"},{"name":"북악중학교","category":"middle"},{"name":"불광중학교","category":"middle"},{"name":"불암중학교","category":"middle"},{"name":"사당중학교","category":"middle"},{"name":"삼각산중학교","category":"middle"},{"name":"삼선중학교","category":"middle"},{"name":"삼성중학교","category":"middle"},{"name":"삼정중학교","category":"middle"},{"name":"상경중학교","category":"middle"},{"name":"상계제일중학교","category":"middle"},{"name":"상계중학교","category":"middle"},{"name":"상도중학교","category":"middle"},{"name":"상명대학교사범대학부속여자중학교","category":"middle"},{"name":"상명중학교","category":"middle"},{"name":"상봉중학교","category":"middle"},{"name":"상신중학교","category":"middle"},{"name":"상암중학교","category":"middle"},{"name":"상원중학교","category":"middle"},{"name":"상일중학교","category":"middle"},{"name":"상현중학교","category":"middle"},{"name":"서라벌중학교","category":"middle"},{"name":"서문여자중학교","category":"middle"},{"name":"서연중학교","category":"middle"},{"name":"서운중학교","category":"middle"},{"name":"서울대학교사범대학부설여자중학교","category":"middle"},{"name":"서울대학교사범대학부설중학교","category":"middle"},{"name":"서울문영여자중학교","category":"middle"},{"name":"서울여자중학교","category":"middle"},{"name":"서울체육중학교","category":"middle"},{"name":"서일중학교","category":"middle"},{"name":"서초중학교","category":"middle"},{"name":"석관중학교","category":"middle"},{"name":"석촌중학교","category":"middle"},{"name":"선덕중학교","category":"middle"},{"name":"선린중학교","category":"middle"},{"name":"선유중학교","category":"middle"},{"name":"선일여자중학교","category":"middle"},{"name":"선정중학교","category":"middle"},{"name":"성남중학교","category":"middle"},{"name":"성내중학교","category":"middle"},{"name":"성덕여자중학교","category":"middle"},{"name":"성보중학교","category":"middle"},{"name":"성사중학교","category":"middle"},{"name":"성산중학교","category":"middle"},{"name":"성서중학교","category":"middle"},{"name":"성수중학교","category":"middle"},{"name":"성신여자중학교","category":"middle"},{"name":"성심여자중학교","category":"middle"},{"name":"성암여자중학교","category":"middle"},{"name":"성원중학교","category":"middle"},{"name":"성일중학교","category":"middle"},{"name":"성재중학교","category":"middle"},{"name":"세곡중학교","category":"middle"},{"name":"세륜중학교","category":"middle"},{"name":"세일중학교","category":"middle"},{"name":"세화여자중학교","category":"middle"},{"name":"솔샘중학교","category":"middle"},{"name":"송곡중학교","category":"middle"},{"name":"송례중학교","category":"middle"},{"name":"송정중학교","category":"middle"},{"name":"송파중학교","category":"middle"},{"name":"수락중학교","category":"middle"},{"name":"수명중학교","category":"middle"},{"name":"수서중학교","category":"middle"},{"name":"수송중학교","category":"middle"},{"name":"수유중학교","category":"middle"},{"name":"숙명여자중학교","category":"middle"},{"name":"숭곡중학교","category":"middle"},{"name":"숭문중학교","category":"middle"},{"name":"숭실중학교","category":"middle"},{"name":"숭의여자중학교","category":"middle"},{"name":"숭인중학교","category":"middle"},{"name":"시흥중학교","category":"middle"},{"name":"신관중학교","category":"middle"},{"name":"신광여자중학교","category":"middle"},{"name":"신구중학교","category":"middle"},{"name":"신길중학교","category":"middle"},{"name":"신남중학교","category":"middle"},{"name":"신도림중학교","category":"middle"},{"name":"신도봉중학교","category":"middle"},{"name":"신도중학교","category":"middle"},{"name":"신동중학교","category":"middle"},{"name":"신림중학교","category":"middle"},{"name":"신명중학교","category":"middle"},{"name":"신목중학교","category":"middle"},{"name":"신반포중학교","category":"middle"},{"name":"신방학중학교","category":"middle"},{"name":"신사중학교","category":"middle"},{"name":"신상중학교","category":"middle"},{"name":"신서중학교","category":"middle"},{"name":"신수중학교","category":"middle"},{"name":"신암중학교","category":"middle"},{"name":"신양중학교","category":"middle"},{"name":"신연중학교","category":"middle"},{"name":"신원중학교","category":"middle"},{"name":"신월중학교","category":"middle"},{"name":"신일중학교","category":"middle"},{"name":"신정여자중학교","category":"middle"},{"name":"신창중학교","category":"middle"},{"name":"신천중학교","category":"middle"},{"name":"신현중학교","category":"middle"},{"name":"신화중학교","category":"middle"},{"name":"아주중학교","category":"middle"},{"name":"아현중학교","category":"middle"},{"name":"안천중학교","category":"middle"},{"name":"압구정중학교","category":"middle"},{"name":"양강중학교","category":"middle"},{"name":"양동중학교","category":"middle"},{"name":"양서중학교","category":"middle"},{"name":"양정중학교","category":"middle"},{"name":"양진중학교","category":"middle"},{"name":"양천중학교","category":"middle"},{"name":"양화중학교","category":"middle"},{"name":"언남중학교","category":"middle"},{"name":"언북중학교","category":"middle"},{"name":"언주중학교","category":"middle"},{"name":"여의도중학교","category":"middle"},{"name":"역삼중학교","category":"middle"},{"name":"연북중학교","category":"middle"},{"name":"연서중학교","category":"middle"},{"name":"연신중학교","category":"middle"},{"name":"연천중학교","category":"middle"},{"name":"연희중학교","category":"middle"},{"name":"염경중학교","category":"middle"},{"name":"염광중학교","category":"middle"},{"name":"염창중학교","category":"middle"},{"name":"영남중학교","category":"middle"},{"name":"영도중학교","category":"middle"},{"name":"영동중학교","category":"middle"},{"name":"영등포중학교","category":"middle"},{"name":"영락중학교","category":"middle"},{"name":"영란여자중학교","category":"middle"},{"name":"영림중학교","category":"middle"},{"name":"영서중학교","category":"middle"},{"name":"영원중학교","category":"middle"},{"name":"영파여자중학교","category":"middle"},{"name":"영훈국제중학교","category":"middle"},{"name":"예일여자중학교","category":"middle"},{"name":"오금중학교","category":"middle"},{"name":"오남중학교","category":"middle"},{"name":"오류중학교","category":"middle"},{"name":"오륜중학교","category":"middle"},{"name":"오산중학교","category":"middle"},{"name":"오주중학교","category":"middle"},{"name":"옥정중학교","category":"middle"},{"name":"온곡중학교","category":"middle"},{"name":"용강중학교","category":"middle"},{"name":"용곡중학교","category":"middle"},{"name":"용마중학교","category":"middle"},{"name":"용문중학교","category":"middle"},{"name":"용산중학교","category":"middle"},{"name":"우신중학교","category":"middle"},{"name":"원묵중학교","category":"middle"},{"name":"원촌중학교","category":"middle"},{"name":"월계중학교","category":"middle"},{"name":"월곡중학교","category":"middle"},{"name":"월촌중학교","category":"middle"},{"name":"위례솔중학교","category":"middle"},{"name":"윤중중학교","category":"middle"},{"name":"은성중학교","category":"middle"},{"name":"은평중학교","category":"middle"},{"name":"을지중학교","category":"middle"},{"name":"이수중학교","category":"middle"},{"name":"이화여자대학교사범대학부속이화·금란중학교","category":"middle"},{"name":"인수중학교","category":"middle"},{"name":"인왕중학교","category":"middle"},{"name":"인창중학교","category":"middle"},{"name":"인헌중학교","category":"middle"},{"name":"자양중학교","category":"middle"},{"name":"잠신중학교","category":"middle"},{"name":"잠실여자중학교","category":"middle"},{"name":"잠실중학교","category":"middle"},{"name":"장승중학교","category":"middle"},{"name":"장안중학교","category":"middle"},{"name":"장원중학교","category":"middle"},{"name":"장위중학교","category":"middle"},{"name":"장충중학교","category":"middle"},{"name":"장평중학교","category":"middle"},{"name":"재현중학교","category":"middle"},{"name":"전농중학교","category":"middle"},{"name":"전동중학교","category":"middle"},{"name":"전일중학교","category":"middle"},{"name":"정신여자중학교","category":"middle"},{"name":"정원여자중학교","category":"middle"},{"name":"정의여자중학교","category":"middle"},{"name":"정화여자중학교","category":"middle"},{"name":"종암중학교","category":"middle"},{"name":"중계중학교","category":"middle"},{"name":"중동중학교","category":"middle"},{"name":"중랑중학교","category":"middle"},{"name":"중암중학교","category":"middle"},{"name":"중앙대학교사범대학부속중학교","category":"middle"},{"name":"중앙여자중학교","category":"middle"},{"name":"중앙중학교","category":"middle"},{"name":"중원중학교","category":"middle"},{"name":"중평중학교","category":"middle"},{"name":"중화중학교","category":"middle"},{"name":"증산중학교","category":"middle"},{"name":"진관중학교","category":"middle"},{"name":"진선여자중학교","category":"middle"},{"name":"창덕여자중학교","category":"middle"},{"name":"창동중학교","category":"middle"},{"name":"창문여자중학교","category":"middle"},{"name":"창북중학교","category":"middle"},{"name":"창일중학교","category":"middle"},{"name":"창천중학교","category":"middle"},{"name":"천왕중학교","category":"middle"},{"name":"천일중학교","category":"middle"},{"name":"천호중학교","category":"middle"},{"name":"청담중학교","category":"middle"},{"name":"청량중학교","category":"middle"},{"name":"청운중학교","category":"middle"},{"name":"청원중학교","category":"middle"},{"name":"충암중학교","category":"middle"},{"name":"태랑중학교","category":"middle"},{"name":"태릉중학교","category":"middle"},{"name":"풍납중학교","category":"middle"},{"name":"풍성중학교","category":"middle"},{"name":"하계중학교","category":"middle"},{"name":"한강중학교","category":"middle"},{"name":"한산중학교","category":"middle"},{"name":"한성여자중학교","category":"middle"},{"name":"한성중학교","category":"middle"},{"name":"한양대학교사범대학부속중학교","category":"middle"},{"name":"한양중학교","category":"middle"},{"name":"한영중학교","category":"middle"},{"name":"한울중학교","category":"middle"},{"name":"한천중학교","category":"middle"},{"name":"항동중학교","category":"middle"},{"name":"해누리중학교","category":"middle"},{"name":"해성여자중학교","category":"middle"},{"name":"행당중학교","category":"middle"},{"name":"혜원여자중학교","category":"middle"},{"name":"홍은중학교","category":"middle"},{"name":"홍익대학교사범대학부속여자중학교","category":"middle"},{"name":"홍익대학교사범대학부속중학교","category":"middle"},{"name":"화계중학교","category":"middle"},{"name":"화곡중학교","category":"middle"},{"name":"화원중학교","category":"middle"},{"name":"환일중학교","category":"middle"},{"name":"효문중학교","category":"middle"},{"name":"휘경여자중학교","category":"middle"},{"name":"휘경중학교","category":"middle"},{"name":"휘문중학교","category":"middle"},{"name":"국립국악중학교","category":"other"},{"name":"국립전통예술중학교","category":"other"},{"name":"선화예술중학교","category":"other"},{"name":"아현중학교부설방송통신중학교","category":"other"},{"name":"여명학교(중)","category":"other"},{"name":"예원학교","category":"other"},{"name":"지구촌학교 중학교","category":"other"},{"name":"한국삼육중학교","category":"other"}]}</script>
 <script>
   (() => {
     'use strict';
@@ -522,13 +924,62 @@
       return {region:typeof p.region==='string'?p.region.slice(0,30):'',school:typeof p.school==='string'?p.school.slice(0,60):'',grade:validNum(p.grade,3),classNo:validNum(p.classNo,50),number:validNum(p.number,60)};
     }
     function getSchoolHistory(){try{const v=JSON.parse(localStorage.getItem(SCHOOL_HISTORY_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch(e){return {};}}
+    const SEOUL_SCHOOL_CATALOG = JSON.parse($('seoul-school-catalog').textContent);
+    const schoolCollator = new Intl.Collator('ko');
+    const seoulSchoolRows = SEOUL_SCHOOL_CATALOG.schools.slice().sort((a,b)=>schoolCollator.compare(a.name,b.name));
+    const seoulSchoolNames = new Set(seoulSchoolRows.map(row=>row.name));
+    const isSeoul = () => state.profile.region === SEOUL_SCHOOL_CATALOG.region;
+    const schoolSearchKey = text => String(text).normalize('NFKC').replace(/[\s·ㆍ.?()_-]/g,'').toLocaleLowerCase('ko');
+
+    // Filtering only changes the visible options; it never changes the saved student identity.
+    function renderSeoulSchoolList(){
+      const select=$('student-school-select'), current=state.profile.school;
+      const query=schoolSearchKey($('student-school-filter').value);
+      const matches=seoulSchoolRows.filter(row=>!query||schoolSearchKey(row.name).includes(query));
+      select.replaceChildren(new Option(matches.length?'학교를 선택하세요':'검색 결과 없음 · 전체 목록을 확인하세요',''));
+      const oldValue=current&&!seoulSchoolNames.has(current);
+      if(current&&!matches.some(row=>row.name===current)){
+        const keep=document.createElement('optgroup');
+        keep.label=oldValue?'이전 작성본의 학교명 (확인 필요)':'현재 선택한 학교 (검색과 별도로 유지)';
+        keep.append(new Option(current,current));select.append(keep);
+      }
+      for(const [category,title] of [['middle','중학교'],['other','중학교 과정 · 각종학교 등']]){
+        const rows=matches.filter(row=>row.category===category);if(!rows.length)continue;
+        const group=document.createElement('optgroup');group.label=title;
+        rows.forEach(row=>group.append(new Option(row.name,row.name)));select.append(group);
+      }
+      select.value=current||'';
+      $('school-selected-name').textContent=current?('선택 학교: '+current):'위의 학교 선택 목록을 열어 주세요.';
+      let help=query?('검색 결과 '+matches.length+'개 / 전체 '+seoulSchoolRows.length+'개. 검색어는 학교명으로 저장되지 않습니다.'):
+        ('중학교 391개와 별도 분류 중학교 과정 8개를 가나다순으로 제공합니다. 검색하지 않고 바로 선택해도 됩니다.');
+      if(oldValue)help+=' 이전 작성본의 학교명은 그대로 보존했습니다. 목록과 다르면 선생님께 확인해 주세요. 학교명을 바꾸면 교사용 목록에서 다른 학생으로 분류될 수 있습니다.';
+      else if(current&&query&&!matches.some(row=>row.name===current))help+=' 현재 선택한 학교는 그대로 유지됩니다.';
+      $('school-selection-help').textContent=help;
+    }
     function renderSchoolOptions(){
+      const manual=$('student-school'), select=$('student-school-select');
+      const seoul=isSeoul();
+      manual.hidden=seoul;manual.disabled=seoul||!state.profile.region;
+      select.hidden=!seoul;select.disabled=!seoul;
+      $('seoul-school-tools').hidden=!seoul;
+      $('student-school-label').htmlFor=seoul?'student-school-select':'student-school';
+      $('student-school-label').textContent=seoul?'학교 선택':'학교';
+      manual.value=state.profile.school;
+      manual.placeholder=state.profile.region?'학교명 입력·선택':'시도를 먼저 선택하세요';
+      if(seoul){renderSeoulSchoolList();return;}
       const list=$('school-suggestions');list.replaceChildren();
       const schools=getSchoolHistory()[state.profile.region];
       if(!Array.isArray(schools))return;
       schools.slice(0,40).forEach(name=>{if(typeof name==='string'){const opt=document.createElement('option');opt.value=name;list.append(opt);}});
     }
+    function resetSchoolFilter(){
+      $('student-school-filter').value='';
+      $('school-filter-panel').hidden=true;
+      $('school-filter-toggle').setAttribute('aria-expanded','false');
+      $('school-filter-toggle').textContent='학교 빨리 찾기';
+    }
     function rememberSchool(){
+      if(isSeoul())return;
       const p=state.profile,name=p.school.trim();if(!p.region||name.length<2)return;
       const history=getSchoolHistory();const previous=Array.isArray(history[p.region])?history[p.region]:[];
       history[p.region]=[name,...previous.filter(s=>s!==name)].slice(0,40);
@@ -540,7 +991,7 @@
       $('student-region').value=p.region;$('student-school').value=p.school;
       $('student-grade').value=p.grade;$('student-class').value=p.classNo;
       $('student-number').value=p.number;$('student-name').value=state.author;
-      renderSchoolOptions();
+      resetSchoolFilter();renderSchoolOptions();
     }
     function identityLabel(){
       const p=state.profile;
@@ -616,6 +1067,7 @@
       $('question-list').querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>goQuestion(Number(b.dataset.q))));
     }
     function renderQuestion(){
+      resetComposePreview();
       const mode=getMode(),n=state.active[mode],q=getQuestion(),item=getCurrent();
       $('mode-high').setAttribute('aria-selected',String(mode==='high'));
       $('mode-univ').setAttribute('aria-selected',String(mode==='univ'));
@@ -661,18 +1113,57 @@
       if(window.matchMedia('(max-width:760px)').matches)document.querySelector('.editor').scrollIntoView({behavior:'smooth',block:'start'});
     }
     function setMode(mode){if(mode!==state.mode){state.mode=mode;renderQuestion();scheduleSave();}}
-    function stripEnd(s){return s.trim().replace(/[.!?。\s]+$/g,'');}
+
+    const composeUndo = new WeakMap();
+    let composePreview = null;
+    function memoSignature(item){return JSON.stringify(item.memo);}
+    function renderComposeUndo(){
+      $('compose-undo-row').hidden=!composeUndo.has(getCurrent());
+    }
+    function resetComposePreview(){
+      composePreview=null;
+      $('compose-preview-panel').hidden=true;
+      $('compose-preview').value='';
+      renderComposeUndo();
+    }
+    function updateComposePreviewState(){
+      if(!composePreview)return;
+      const stale=composePreview.item!==getCurrent()||composePreview.signature!==memoSignature(getCurrent());
+      const empty=!$('compose-preview').value.trim();
+      $('compose-apply').disabled=stale||empty;
+      $('compose-status').textContent=stale?'메모가 바뀌었어요. ‘메모로 초안 문장 만들기’를 다시 눌러 새 메모를 반영해 주세요.':empty?'위 안내를 참고해 메모를 보충하거나, 미리보기에 문장을 직접 적어 주세요.':getCurrent().draft.trim()?'적용하면 현재 본문을 이 초안으로 바꿉니다. 적용 후 이전 본문으로 되돌릴 수 있어요.':'입력한 메모에 없는 내용이 들어가지는 않았는지 확인한 뒤 적용해 주세요.';
+      $('compose-apply').textContent=getCurrent().draft.trim()?'현재 본문과 바꾸기':'본문에 넣기';
+    }
     function makeSkeleton(){
       const item=getCurrent();
       if(!item.memo.some(m=>m.trim())){toast('먼저 위의 메모를 한 칸 이상 적어 보세요.');$('memo-0').focus();return;}
-      if(item.draft.trim()&&!window.confirm('현재 작성한 본문을 메모 기반 초안으로 바꿀까요? 기존 본문은 덮어씁니다.'))return;
-      const m=item.memo.map(stripEnd),sentences=[];
-      if(m[0])sentences.push('먼저 제가 경험한 상황은 다음과 같습니다. '+m[0]+'.');
-      if(m[1])sentences.push('이 상황에서 제가 한 행동은 다음과 같습니다. '+m[1]+'.');
-      if(m[2])sentences.push('이 경험을 통해 얻은 결과와 배움은 다음과 같습니다. '+m[2]+'.');
-      item.draft=sentences.join('\n\n');
-      $('essay-draft').value=item.draft;renderFeedback();renderQuestionList();scheduleSave();renderSharedFeedback();
-      $('essay-draft').focus();toast('글의 뼈대가 만들어졌어요. 어색한 부분을 직접 고쳐 주세요.');
+      const result=window.CareerMemoComposer.compose(item.memo,{mode:getMode(),questionIndex:state.active[state.mode],question:getQuestion()});
+      composePreview={item,signature:memoSignature(item)};
+      $('compose-preview').value=result.text;
+      $('compose-warning-list').replaceChildren();
+      for(const warning of result.warnings||[]){const li=document.createElement('li');li.textContent=warning;$('compose-warning-list').append(li);}
+      $('compose-warnings').hidden=!(result.warnings||[]).length;
+      $('compose-preview-panel').hidden=false;
+      updateComposePreviewState();
+      $('compose-preview').focus();
+      toast(result.text?'메모를 초안 문장으로 다듬었어요. 읽어 본 뒤 본문에 넣어 주세요.':'조금 더 구체적인 메모가 필요해요. 미리보기의 안내를 확인해 주세요.');
+    }
+    function applyComposedDraft(){
+      if(!composePreview||composePreview.item!==getCurrent()||composePreview.signature!==memoSignature(getCurrent())){updateComposePreviewState();return;}
+      const item=getCurrent(),text=$('compose-preview').value.trim();if(!text)return;
+      composeUndo.set(item,{previous:item.draft,applied:text});
+      item.draft=text;
+      $('essay-draft').value=text;
+      resetComposePreview();renderFeedback();renderQuestionList();scheduleSave();renderSharedFeedback();
+      $('essay-draft').focus();toast('초안을 본문에 넣었어요. 내 말투에 맞게 한 번 더 다듬어 보세요.');
+    }
+    function undoComposedDraft(){
+      const item=getCurrent(),history=composeUndo.get(item);if(!history)return;
+      if(item.draft!==history.applied&&!confirm('초안을 넣은 뒤 직접 수정한 내용도 이전 본문으로 바뀝니다. 되돌릴까요?'))return;
+      item.draft=history.previous;composeUndo.delete(item);
+      $('essay-draft').value=item.draft;
+      resetComposePreview();renderFeedback();renderQuestionList();scheduleSave();renderSharedFeedback();
+      $('essay-draft').focus();toast('초안을 적용하기 전의 본문으로 되돌렸어요.');
     }
     function currentOutput(){
       const qs=QUESTIONS[state.mode],items=state.data[state.mode],label=state.mode==='high'?'고등학교 입학 연습':'대학교 진학 연습';
@@ -688,6 +1179,10 @@
       setTimeout(()=>URL.revokeObjectURL(url),1500);
     }
     function filename(ext){const p=state.profile;const tag=[p.school,p.grade&&p.grade+'학년',p.classNo&&p.classNo+'반',p.number&&p.number+'번',state.author].filter(Boolean).join('_');return '자소서연습_'+(state.mode==='high'?'고등학교':'대학교')+'_'+safeFileName(tag)+'.'+ext;}
+    function submissionFilename(){
+      const p=state.profile,parts=[p.school,p.grade&&p.grade+'학년',p.classNo&&p.classNo+'반',p.number&&p.number+'번',state.author].filter(Boolean);
+      return '자소서_제출_'+(parts.length?parts.map(safeFileName).join('_'):'학생정보미입력')+'.json';
+    }
     function exportCSV(){
       const headers=['시도','학교','학년','반','번호','작성자 별명','유형','문항 번호','영역','질문','답변','공백 포함 글자 수'];
       const safeCell=value=>{
@@ -737,16 +1232,38 @@
       $('mode-high').addEventListener('click',()=>setMode('high'));
       $('mode-univ').addEventListener('click',()=>setMode('univ'));
       $('student-name').addEventListener('input',e=>{state.author=e.target.value;scheduleSave();});
-      $('student-region').addEventListener('change',e=>{if(state.profile.region!==e.target.value){state.profile.region=e.target.value;state.profile.school='';$('student-school').value='';renderSchoolOptions();scheduleSave();}});
-      $('student-school').addEventListener('input',e=>{state.profile.school=e.target.value;scheduleSave();});
+      $('student-region').addEventListener('change',e=>{if(state.profile.region!==e.target.value){state.profile.region=e.target.value;state.profile.school='';$('student-school').value='';resetSchoolFilter();renderSchoolOptions();scheduleSave();}});
+      $('student-school').addEventListener('input',e=>{if(isSeoul())return;state.profile.school=e.target.value;scheduleSave();});
+      $('student-school-select').addEventListener('change',e=>{
+        if(!isSeoul())return;
+        const name=e.target.value;
+        if(name&&!seoulSchoolNames.has(name)&&name!==state.profile.school)return;
+        state.profile.school=name;$('student-school').value=name;
+        renderSeoulSchoolList();scheduleSave();
+      });
+      $('school-filter-toggle').addEventListener('click',()=>{
+        const panel=$('school-filter-panel'),open=panel.hidden;panel.hidden=!open;
+        $('school-filter-toggle').setAttribute('aria-expanded',String(open));
+        $('school-filter-toggle').textContent=open?'학교 찾기 닫기':'학교 빨리 찾기';
+        if(open)$('student-school-filter').focus();
+      });
+      $('student-school-filter').addEventListener('input',()=>{if(isSeoul())renderSeoulSchoolList();});
+      $('student-school-filter').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('student-school-select').focus();}});
+      $('school-filter-clear').addEventListener('click',()=>{
+        $('student-school-filter').value='';renderSeoulSchoolList();$('student-school-select').focus();
+      });
       $('student-school').addEventListener('change',rememberSchool);
       $('student-school').addEventListener('blur',rememberSchool);
       for(const [id,key] of [['student-grade','grade'],['student-class','classNo'],['student-number','number']])$(id).addEventListener('change',e=>{state.profile[key]=e.target.value;scheduleSave();});
       $('qr-open').addEventListener('click',()=>openModal('qr-modal'));
       $('qr-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(SITE_URL);toast('QR 연결 주소를 복사했습니다.');}catch(e){toast('주소를 길게 눌러 직접 복사해 주세요.');}});
-      for(let i=0;i<3;i++)$('memo-'+i).addEventListener('input',e=>{getCurrent().memo[i]=e.target.value;renderFeedback();renderQuestionList();scheduleSave();});
+      for(let i=0;i<3;i++)$('memo-'+i).addEventListener('input',e=>{getCurrent().memo[i]=e.target.value;updateComposePreviewState();renderFeedback();renderQuestionList();scheduleSave();});
       $('essay-draft').addEventListener('input',e=>{getCurrent().draft=e.target.value;renderFeedback();renderQuestionList();scheduleSave();renderSharedFeedback();});
       $('compose').addEventListener('click',makeSkeleton);
+      $('compose-apply').addEventListener('click',applyComposedDraft);
+      $('compose-undo').addEventListener('click',undoComposedDraft);
+      $('compose-close').addEventListener('click',()=>{resetComposePreview();$('compose').focus();});
+      $('compose-preview').addEventListener('input',updateComposePreviewState);
       $('prev-question').addEventListener('click',()=>goQuestion(state.active[state.mode]-1));
       $('next-question').addEventListener('click',()=>{
         const n=state.active[state.mode];
@@ -755,7 +1272,7 @@
       $('preview-open').addEventListener('click',()=>openModal('preview-modal'));
       $('download-txt').addEventListener('click',()=>{downloadFile('\uFEFF'+currentOutput(),filename('txt'),'text/plain;charset=utf-8');toast('TXT 파일을 저장했어요.');});
       $('download-csv').addEventListener('click',exportCSV);
-      $('download-json').addEventListener('click',()=>{downloadFile(JSON.stringify({app:'자소서 실험실',version:1,exportedAt:new Date().toISOString(),...state},null,2),'자소서연습_작업백업_'+safeFileName(state.author)+'.json','application/json;charset=utf-8');toast('제출 파일을 저장했어요. 이 파일을 선생님께 전달하세요. 자동 제출되지는 않습니다.');});
+      $('download-json').addEventListener('click',()=>{downloadFile(JSON.stringify({app:'자소서 실험실',version:1,exportedAt:new Date().toISOString(),...state},null,2),submissionFilename(),'application/json;charset=utf-8');toast('제출 파일을 저장했어요. 이 파일을 선생님께 전달하세요. 자동 제출되지는 않습니다.');});
       $('upload-json').addEventListener('click',()=>$('upload-file').click());
       $('upload-file').addEventListener('change',e=>{importFile(e.target.files[0]);e.target.value='';});
       $('clear-data').addEventListener('click',clearData);
