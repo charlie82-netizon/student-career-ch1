@@ -1,0 +1,83 @@
+자소서 실험실 v6.5 — 학교 목록 출처와 범위
+목록 확인일: 2026-12-01
+
+1. 전국 중학교 기본 목록
+한국교육시설안전원 전국초중등학교위치표준데이터
+https://www.data.go.kr/data/15021148/standard.do
+자료 기준일: 2026-10-01
+공식 전체 원본 12,004교에서 학교급=중학교, 운영상태=운영을 추출했습니다.
+중학교 3,316교: 본교 3,303교, 분교 13교. 학교ID 중복은 없습니다.
+전화번호나 학생·교사 개인정보는 포함하지 않았습니다.
+
+2. 기존 서울 목록의 별도 과정 보완
+학교알리미 전국학교현황 및 학교별 상세정보
+https://www.schoolinfo.go.kr/ei/ss/pneiss_a08_s0.do
+별도 과정 8곳은 학교알리미의 학교별 상세정보에서 이름과 주소를 확인했습니다.
+전국 각종학교·특수학교 전체를 포함하는 목록이라는 뜻은 아닙니다.
+
+국립국악중학교 — 강남구
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=29113b85-9a2a-47d8-8470-cdd2a2399a98
+국립전통예술중학교 — 금천구
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=92418d3a-8282-4efa-8818-e81b5ec3a177
+선화예술중학교 — 광진구
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=d22e19b5-77cc-4577-b23d-a009bb474164
+아현중학교부설방송통신중학교 — 마포구
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=5f3165ee-c561-46c4-88fc-95207cb02afb
+여명학교(중) — 강서구
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=da301e9e-eb47-40a7-a2e5-f57418ebfb79
+예원학교 — 중구
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=73a5c75f-6337-4eae-9a24-83c3103a410c
+지구촌학교 중학교 — 구로구
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=4b61698a-ea0a-4a7e-972a-06851b4dfe22
+한국삼육중학교 — 노원구
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=931eb076-ff45-4789-87b8-570411f7f844
+
+3. 지역별 포함 학교 수 (별도 과정 포함, 전체 3,324곳)
+
+서울특별시: 396곳
+부산광역시: 171곳
+대구광역시: 126곳
+인천광역시: 147곳
+전남광주통합특별시: 347곳
+대전광역시: 90곳
+울산광역시: 64곳
+세종특별자치시: 28곳
+경기도: 692곳
+강원특별자치도: 160곳
+충청북도: 131곳
+충청남도: 188곳
+전북특별자치도: 207곳
+경상북도: 260곳
+경상남도: 270곳
+제주특별자치도: 47곳
+
+4. 지역명 및 기존 작성본 호환
+
+공식 원자료에 반영된 현행 16개 시도 명칭을 사용합니다.
+광주광역시·전라남도 통합에 따른 전남광주통합특별시 명칭을 반영했습니다.
+기존 저장 지역명은 자동으로 바꾸지 않고, 구 광주 91곳·구 전남 256곳의
+학교 목록을 이전 지역명으로도 조회할 수 있도록 대응 정보를 함께 둡니다.
+지역명 변경의 공식 근거:
+https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=126845
+https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=286591
+
+5. 이전 서울 목록과의 차이
+
+운영 학교 목록에서 빠진 학교는 아래 학교알리미 상세정보의 상태를 확인했습니다.
+이 학교명을 이미 사용하는 작성본의 학교명은 그대로 보존합니다.
+반포중학교: 휴교
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=86cb430b-f27c-4ad7-885b-c310c01c67bf
+연서중학교: 휴교
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=cae32ee9-57b0-4647-a762-73864f3eb696
+해성여자중학교: 폐교
+https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=808f5bd1-2915-4ce2-9709-d23fcccb8f38
+
+이화여자대학교사범대학부속이화금란중학교는 원자료 명칭을 사용하며,
+기존 가운데점 표기는 검색 별칭과 기존 작성본에서 보존합니다.
+
+6. 업데이트와 누락 보완
+
+이 파일은 공식 공개자료를 내장한 스냅샷이며 실시간 조회 서비스가 아닙니다.
+자료 기준일 이후의 신설·교명 변경이나 누락은 학교 추가 기능으로 보완하세요.
+학교를 직접 추가한 기록은 공식 원본 목록과 구분해 이 브라우저에 저장하며,
+추가 학교 백업 JSON으로 옮길 수 있습니다.
